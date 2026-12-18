@@ -1,0 +1,55 @@
+name: Publish Windows portable release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [release.version]
+permissions:
+  contents: read
+concurrency:
+  group: release-win-x64
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build with verified DingTalk CLI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content -Raw release.version).Trim()
+          $proj = [xml](Get-Content -Raw DingNoteDesk.csproj)
+          if ($version -notmatch '^\d+\.\d+\.\d+$' -or $proj.Project.PropertyGroup.Version -ne $version) {
+            throw 'Check release.version and the project Version'
+          }
+          $archive = Join-Path $env:RUNNER_TEMP 'dws.zip'
+          $folder = Join-Path $env:RUNNER_TEMP 'dws'
+          Invoke-WebRequest 'https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/releases/download/v1.0.66/dws-windows-amd64.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '64DCF850B32DB1E07861BA971A9A251D1ED95A86BBE5BB248866377A67520D53') { throw 'Unexpected DWS archive' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $folder
+          ./package.ps1 -DwsExe "$folder/dws.exe"
+          $dir = @(Get-ChildItem dist -Directory)
+          if ($dir.Count -ne 1) { throw 'Unexpected package directory count' }
+          $root = $dir[0].FullName
+          $archive = [IO.Compression.ZipFile]::OpenRead("$root/DingNoteDesk-win-x64.zip")
+          try {
+            $paths = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\','/') } | Where-Object { !$_.EndsWith('/') })
+            $expected = @('钉钉待办便签.exe','使用说明.txt','tools/dws.exe','licenses/DWS/LICENSE','licenses/DWS/NOTICE','licenses/DotNet-LICENSE.txt','licenses/WindowsDesktop-LICENSE.txt','licenses/DotNet-ThirdParty.txt','licenses/WebView2/LICENSE.txt','licenses/WebView2/NOTICE.txt')
+            if (Compare-Object $paths $expected) { throw 'Unexpected ZIP contents' }
+          } finally { $archive.Dispose() }
+          "PACKAGE_DIR=$root" >> $env:GITHUB_ENV
+          "RELEASE_TAG=v$version" >> $env:GITHUB_ENV
+      - name: Publish tag, zip and checksums
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$env:RELEASE_TAG" "$env:PACKAGE_DIR/DingNoteDesk-win-x64.zip" "$env:PACKAGE_DIR/SHA256SUMS.txt" --target "$env:GITHUB_SHA" --title "钉钉待办便签 $env:RELEASE_TAG · Windows x64" --notes-file RELEASE.md --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }

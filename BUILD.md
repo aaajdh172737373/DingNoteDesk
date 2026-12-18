@@ -18,6 +18,10 @@ dotnet publish DingNoteDesk.csproj -c Release -r win-x64 --self-contained true -
 
 ## 发布新版
 
+在 main 上将项目 Version 和 release.version 一起改为相同的新版本号，更新 RELEASE.md，推送后 GitHub Actions 会构建、核对压缩包内容并发布对应标签。普通源码修改不会触发发布。发布失败可核对 Actions 日志，修复后从 main 手动运行 Publish Windows portable release。已存在的版本不会覆盖。
+
+### 本地构建与手动发布
+
 1. 修改项目文件中的 Version，更新说明并提交源码。检查推送到 main 的内容只包含便携版项目、说明和第三方许可。
 2. 在 Windows 的 PowerShell 7 中运行 `./package.ps1 -DwsExe 'D:\DWS\dws.exe'`，传入已解压的官方程序路径。脚本校验 DWS，构建程序，在 dist 下新建独立目录并输出 ZIP 和 SHA256SUMS.txt。
 3. 用独立的测试目录解压并核对启动、待办详情、图片和托盘。不要将测试目录再次压缩分发。
