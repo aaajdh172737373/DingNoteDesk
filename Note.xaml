@@ -1,0 +1,123 @@
+<Window x:Class="DingNoteDesk.Note" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="钉钉待办便签 · 便携版" Width="358" Height="524" MinWidth="304" MinHeight="275" WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="Manual"
+ Background="#F8FAFE" Topmost="True" FontFamily="Microsoft YaHei UI" FontSize="13" Foreground="#182B49" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+ <WindowChrome.WindowChrome><WindowChrome CaptionHeight="0" ResizeBorderThickness="5" GlassFrameThickness="0" CornerRadius="9" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#355273"/><Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Padding" Value="8,5"/><Setter Property="MinHeight" Value="26"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="shell" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+     <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="shell" Property="Background" Value="#DBE9FE"/><Setter Property="Foreground" Value="#1057BB"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="shell" Property="Background" Value="#CADDF8"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="glyph" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="14"/><Setter Property="Width" Value="29"/><Setter Property="Height" Value="29"/><Setter Property="Padding" Value="0"/>
+  </Style>
+ </Window.Resources>
+ <Border Name="WindowBorder" BorderThickness="1" BorderBrush="#C6D5E6">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <Border Background="#E7F0FF" MouseLeftButtonDown="Drag">
+   <DockPanel Margin="14,0,8,0">
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+     <Button Name="Pin" Style="{StaticResource glyph}" Content="&#xE718;" Click="PinClick" Foreground="#1460D4" ToolTip="取消置顶"/>
+     <Button Name="Fold" Style="{StaticResource glyph}" Content="&#xE70E;" Click="FoldClick" ToolTip="收起"/>
+     <Button Name="ToggleSize" Click="ToggleSizeClick" Height="29" MinWidth="29" Padding="5,0" ToolTip="最大化" AutomationProperties.Name="最大化">
+      <StackPanel Orientation="Horizontal">
+       <TextBlock Name="SizeIcon" Text="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center"/>
+       <TextBlock Name="RestoreText" Text="还原" Margin="5,0,1,0" Visibility="Collapsed" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
+     <Button Name="Options" Style="{StaticResource glyph}" Content="&#xE712;" Click="ShowOptions" ToolTip="更多选项">
+      <Button.ContextMenu><ContextMenu FontFamily="Microsoft YaHei UI" FontSize="13">
+       <MenuItem Header="账号与登录" Click="SignIn"/>
+       <MenuItem Name="AutoStart" Header="登录 Windows 时启动" IsCheckable="True" Click="SetStartup"/>
+       <Separator/><MenuItem Header="恢复默认大小" Click="ResetSize"/><MenuItem Header="最小化" Click="Minimize"/><MenuItem Header="收进托盘，保持登录" Click="HideNote"/>
+       <MenuItem Name="EnableCache" Header="加密缓存图片 7 天" IsCheckable="True" ToolTip="仅当前 Windows 用户可用。取消勾选会清空便签的图片缓存。" Click="ChangeCache"/>
+       <MenuItem Header="下载最新版 · GitHub" Click="OpenReleases"/><MenuItem Header="退出便签" Click="ExitApp"/>
+      </ContextMenu></Button.ContextMenu>
+     </Button>
+    </StackPanel>
+    <Border Background="#2168DD" CornerRadius="6" Width="23" Height="23" DockPanel.Dock="Left">
+     <Path Data="M 0,5 L 4,9 L 12,0" Stroke="White" StrokeThickness="2.3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <TextBlock Margin="9,0,0,0" Text="钉钉待办" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold"/>
+   </DockPanel>
+  </Border>
+  <Grid Name="Body" Grid.Row="1" Visibility="Collapsed">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <DockPanel Margin="10,9,11,8" Name="Tools">
+    <Button DockPanel.Dock="Right" Background="#2168DD" Foreground="White" Content="＋ 新建" Click="NewTodo" ToolTip="创建一条自己执行的钉钉待办"/>
+    <StackPanel Orientation="Horizontal"><Button Name="OpenTab" Content="待完成" Click="Tab"/><Button Name="DoneTab" Margin="3,0,0,0" Content="已完成" Click="Tab"/></StackPanel>
+   </DockPanel>
+   <Grid Grid.Row="1">
+    <ScrollViewer Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="9,0,9,0"><StackPanel Name="Rows"/></ScrollViewer>
+    <TextBlock Name="Empty" Foreground="#657994" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="18" Text="正在读取我执行的待办…"/>
+   </Grid>
+   <DockPanel Grid.Row="2" Margin="13,6,8,7">
+    <Button Name="Refresh" DockPanel.Dock="Right" Click="RefreshClick" Style="{StaticResource glyph}" Content="&#xE72C;" ToolTip="立即刷新"/>
+    <TextBlock VerticalAlignment="Center" Name="Status" FontSize="11.5" Foreground="#5E7591" TextWrapping="Wrap" Text="同步当前账号负责执行的待办"/>
+   </DockPanel>
+   <Grid Name="DetailPane" Grid.RowSpan="3" Background="#F8FAFE" Visibility="Collapsed">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel Margin="9,7,12,6">
+     <Button Content="‹  返回" DockPanel.Dock="Left" Click="CloseDetails" Foreground="#1057BB" ToolTip="返回列表 (Esc)"/>
+     <TextBlock Name="DetailState" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#2561A9" FontWeight="SemiBold" Text="待办详情"/>
+    </DockPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Name="DetailScroll" Padding="12,0,12,0">
+     <Border Background="White" CornerRadius="9" BorderBrush="#E0E9F5" BorderThickness="1" Padding="14,14">
+      <StackPanel Name="DetailFields"/>
+     </Border>
+    </ScrollViewer>
+    <DockPanel Grid.Row="2" Margin="12,9,12,12">
+     <Button Name="Original" DockPanel.Dock="Right" Content="在钉钉查看" Click="OpenOriginal" Foreground="White" Background="#2168DD" Padding="13,7"/>
+     <Button Name="Rename" Content="修改标题" Click="RenameFromDetails" HorizontalAlignment="Left" Background="#E2EDFF" Foreground="#1057BB" Padding="12,7"/>
+    </DockPanel>
+   </Grid>
+   <Border Name="Shade" Grid.RowSpan="3" Background="#71304462" Visibility="Collapsed">
+    <Border VerticalAlignment="Center" Background="White" Padding="15,13" Margin="13,4" CornerRadius="10">
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <TextBlock Name="Prompt" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="260"><StackPanel>
+       <TextBlock Name="Old" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="#4E6480"/>
+       <TextBox Name="Edit" FontSize="14" TextWrapping="Wrap" Padding="7" MinHeight="45" BorderBrush="#90B6F7" KeyDown="EditKey"/>
+      </StackPanel></ScrollViewer>
+      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,11,0,0">
+       <Button Content="取消" Click="Cancel" Margin="0,0,8,0"/><Button Name="Confirm" Content="同步到钉钉" Background="#2168DD" Foreground="White" Click="Apply"/>
+      </StackPanel>
+     </Grid>
+    </Border>
+   </Border>
+  </Grid>
+  <ScrollViewer Grid.Row="1" Name="Welcome" VerticalScrollBarVisibility="Auto" Background="White">
+   <StackPanel Margin="22,24,22,18">
+    <TextBlock FontSize="21" FontWeight="SemiBold" Text="连接你的钉钉"/>
+    <TextBlock FontSize="13" Foreground="#536B89" Margin="0,7,0,18" TextWrapping="Wrap" LineHeight="21" Text="同步你执行的待办，包含他人指派和多人共同执行的任务。新建和修改会写回你选中的账号。"/>
+    <Border BorderThickness="1" BorderBrush="#D8E5F6" Background="#F6F9FE" CornerRadius="9" Padding="14">
+     <StackPanel Name="WelcomeActions">
+      <Button Name="Login" Background="#2168DD" Foreground="White" Padding="10,9" FontWeight="SemiBold" Content="登录钉钉" Click="BrowserLogin"/>
+      <Button Name="Local" Margin="0,6,0,0" Content="选择本机已授权的账号" Click="ChooseAccount" Foreground="#1458BD"/>
+      <StackPanel Name="Picker" Visibility="Collapsed" Margin="0,11,0,0">
+       <TextBlock Text="确认账号和组织" Foreground="#435C7A" Margin="0,0,0,6"/>
+       <ComboBox Name="Accounts" DisplayMemberPath="Label" MinHeight="32" ToolTip="{Binding SelectedItem.Label, ElementName=Accounts}"/>
+       <CheckBox Name="Remember" Margin="0,12,0,11" Content="下次自动连接此账号"/>
+       <Button Name="Connect" Content="连接并读取我执行的待办" Click="ConnectAccount" Background="#2168DD" Foreground="White" Padding="8,8"/>
+      </StackPanel>
+     </StackPanel>
+    </Border>
+    <TextBlock Name="WelcomeStatus" Text="首次使用请在浏览器中完成钉钉授权。" TextWrapping="Wrap" Margin="0,13,0,0" Foreground="#4A6789" LineHeight="20"/>
+    <TextBlock FontSize="12" Foreground="#617692" LineHeight="19" Margin="0,14,0,0" TextWrapping="Wrap" Text="登录由钉钉官方命令行处理。请核对浏览器中的授权范围。在公用电脑上请勿登录。"/>
+   </StackPanel>
+  </ScrollViewer>
+ </Grid>
+ </Border>
+</Window>
