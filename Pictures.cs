@@ -73,7 +73,9 @@ static class PictureReader {
 }
 public partial class Note{
     CancellationTokenSource? pictures;
-    void StopPictures(){pictures?.Cancel();pictures?.Dispose();pictures=null;}
+    Action? reloadGallery;
+    void StopPictures(){pictures?.Cancel();pictures?.Dispose();pictures=null;reloadGallery=null;}
+    void RefreshPictures()=>reloadGallery?.Invoke();
     void DisplayAttachments(Attachment[] files,int view){
         StopPictures();
         var images=files.Where(f=>f.ImageType).ToList();
@@ -89,6 +91,7 @@ public partial class Note{
     void StartGallery(StackPanel gallery,List<Attachment> files,int view,int start){
         if(view!=viewNumber)return;
         StopPictures();pictures=new CancellationTokenSource();
+        reloadGallery=()=>StartGallery(gallery,files,view,start);
         gallery.Children.Clear();
         _=FillGallery(gallery,files,view,start,pictures.Token);
     }
@@ -131,7 +134,7 @@ public partial class Note{
                 failed=true;
                 if(ex is PictureLoginRequired)login=true;
                 var reason=ex switch{
-                    PictureLoginRequired=>"需要钉钉网页登录或当前账号无权查看",
+                    PictureLoginRequired=>"图片服务登录已失效或尚未连接，连接后其他待办共用",
                     Notice n=>n.Message,
                     OperationCanceledException=>"加载超时",
                     HttpRequestException=>"网络请求失败",
@@ -142,7 +145,7 @@ public partial class Note{
             }
         }
         var bar=new WrapPanel();gallery.Children.Add(bar);
-        if(login)ActionButton(bar,"登录钉钉看图",()=>{
+        if(login)ActionButton(bar,"连接图片服务",()=>{
             try{if(LoginForPictures())StartGallery(gallery,files,view,start);}
             catch{MessageBox.Show(this,"请检查 Microsoft Edge WebView2 运行时。","图片登录");}
         });

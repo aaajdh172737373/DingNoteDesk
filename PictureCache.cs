@@ -51,8 +51,8 @@ static class PictureCache{
     }
 }
 public partial class Note{
-    static readonly string CacheRoot=Path.Combine(Home,"PictureCache");
-    static readonly string CacheFlag=Path.Combine(Home,"use-picture-cache");
+    static string CacheRoot=>Path.Combine(Home,"PictureCache");
+    static string CacheFlag=>Path.Combine(Home,"use-picture-cache");
     void SetupCache(){
         EnableCache.IsChecked=File.Exists(CacheFlag);
         PictureCache.Trim(CacheRoot,!EnableCache.IsChecked);

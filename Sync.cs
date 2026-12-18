@@ -40,12 +40,15 @@ public class Sync
         }
         return list;
     }
+    internal static void CheckCli(){
+        if(!File.Exists(Cli)||!Genuine.Value)throw new Notice("钉钉组件缺失或已变更，请重新完整解压");
+    }
     public static async Task Login(){await Run(null,"auth","login");}
     public async Task Authenticate(){
         if(!Flag(await Call("auth","status"),"authenticated"))throw new Notice("登录已过期，请点击「登录钉钉」");
     }
     static async Task<JsonNode> Run(string? profile,params string[] arguments) {
-        if(!File.Exists(Cli)||!Genuine.Value)throw new Notice("钉钉组件缺失或已变更，请重新完整解压");
+        CheckCli();
         var start=new ProcessStartInfo(Cli){UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};

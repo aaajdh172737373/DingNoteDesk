@@ -39,6 +39,7 @@
      <Button Name="Options" Style="{StaticResource glyph}" Content="&#xE712;" Click="ShowOptions" ToolTip="更多选项">
       <Button.ContextMenu><ContextMenu FontFamily="Microsoft YaHei UI" FontSize="13">
        <MenuItem Header="账号与登录" Click="SignIn"/>
+       <MenuItem Header="连接钉钉图片服务" Click="PictureSignIn"/>
        <MenuItem Name="AutoStart" Header="登录 Windows 时启动" IsCheckable="True" Click="SetStartup"/>
        <Separator/><MenuItem Header="恢复默认大小" Click="ResetSize"/><MenuItem Header="最小化" Click="Minimize"/><MenuItem Header="收进托盘，保持登录" Click="HideNote"/>
        <MenuItem Name="EnableCache" Header="加密缓存图片 7 天" IsCheckable="True" ToolTip="仅当前 Windows 用户可用。取消勾选会清空便签的图片缓存。" Click="ChangeCache"/>
@@ -104,8 +105,9 @@
     <TextBlock FontSize="13" Foreground="#536B89" Margin="0,7,0,18" TextWrapping="Wrap" LineHeight="21" Text="同步你执行的待办，包含他人指派和多人共同执行的任务。新建和修改会写回你选中的账号。"/>
     <Border BorderThickness="1" BorderBrush="#D8E5F6" Background="#F6F9FE" CornerRadius="9" Padding="14">
      <StackPanel Name="WelcomeActions">
-      <Button Name="Login" Background="#2168DD" Foreground="White" Padding="10,9" FontWeight="SemiBold" Content="登录钉钉" Click="BrowserLogin"/>
+      <Button Name="Login" Background="#2168DD" Foreground="White" Padding="10,9" FontWeight="SemiBold" Content="登录钉钉 · 待办与图片" Click="BrowserLogin"/>
       <Button Name="Local" Margin="0,6,0,0" Content="选择本机已授权的账号" Click="ChooseAccount" Foreground="#1458BD"/>
+      <Button Margin="0,2,0,0" Content="改用系统浏览器授权待办" Click="ExternalLogin" Foreground="#536B89"/>
       <StackPanel Name="Picker" Visibility="Collapsed" Margin="0,11,0,0">
        <TextBlock Text="确认账号和组织" Foreground="#435C7A" Margin="0,0,0,6"/>
        <ComboBox Name="Accounts" DisplayMemberPath="Label" MinHeight="32" ToolTip="{Binding SelectedItem.Label, ElementName=Accounts}"/>
@@ -114,7 +116,7 @@
       </StackPanel>
      </StackPanel>
     </Border>
-    <TextBlock Name="WelcomeStatus" Text="首次使用请在浏览器中完成钉钉授权。" TextWrapping="Wrap" Margin="0,13,0,0" Foreground="#4A6789" LineHeight="20"/>
+    <TextBlock Name="WelcomeStatus" Text="使用内置登录，同一账号的后续待办图片可复用登录状态。" TextWrapping="Wrap" Margin="0,13,0,0" Foreground="#4A6789" LineHeight="20"/>
     <TextBlock FontSize="12" Foreground="#617692" LineHeight="19" Margin="0,14,0,0" TextWrapping="Wrap" Text="登录由钉钉官方命令行处理。请核对浏览器中的授权范围。在公用电脑上请勿登录。"/>
    </StackPanel>
   </ScrollViewer>

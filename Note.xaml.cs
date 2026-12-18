@@ -128,6 +128,12 @@ public partial class Note : Window
         catch{AutoStart.IsChecked=!AutoStart.IsChecked;MessageBox.Show(this,"无法更改启动设置");}
     }
     void Minimize(object s,RoutedEventArgs e)=>WindowState=WindowState.Minimized;
+    void PictureSignIn(object s,RoutedEventArgs e){
+        if(sync==null||connecting||busy||writing){Tell("请先连接钉钉账号");return;}
+        try{
+            if(LoginForPictures() && showing!=null)RefreshPictures();
+        }catch{MessageBox.Show(this,"无法打开钉钉图片服务，请检查 WebView2。","钉钉待办");}
+    }
     void OpenReleases(object s,RoutedEventArgs e){
         try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/aaajdh172737373/DingNoteDesk/releases/latest"){UseShellExecute=true});}
         catch{MessageBox.Show(this,"无法打开 GitHub，请检查默认浏览器。","下载最新版");}
@@ -151,18 +157,23 @@ public partial class Note : Window
         WelcomeStatus.Text=text;WelcomeStatus.Foreground=error?ColorOf("#A64025"):Muted;
     }
     async void BrowserLogin(object s,RoutedEventArgs e)=>await ListProfiles(false,true);
+    async void ExternalLogin(object s,RoutedEventArgs e)=>await ListProfiles(false,true,true);
     async void ChooseAccount(object s,RoutedEventArgs e)=>await ListProfiles(false,false);
-    async Task ListProfiles(bool auto,bool login){
+    async Task ListProfiles(bool auto,bool login,bool external=false){
         if(connecting)return;
         WelcomeActions.IsEnabled=false;connecting=true;Picker.Visibility=Visibility.Collapsed;
         Identity? found=null;
         try {
-            if(login){WelcomeText("请在浏览器中完成钉钉授权…");await Sync.Login();}
+            string? fresh=null;
+            if(login){
+                WelcomeText("请在钉钉官方页面完成授权…");
+                if(external)await Sync.Login();else fresh=await AccountLogin();
+            }
             WelcomeText("正在读取本机账号…");
             var all=await Sync.Profiles();
             if(all.Count==0){WelcomeText("没有已授权账号，请先登录钉钉。",true);return;}
             Accounts.ItemsSource=all;
-            Accounts.SelectedIndex=all.Count==1?0:-1;
+            Accounts.SelectedIndex=fresh!=null?all.FindIndex(p=>p.Profile==fresh):all.Count==1?0:-1;
             Picker.Visibility=Visibility.Visible;
             WelcomeText("核对账号和组织后，再点击连接。");
             if(auto){
@@ -187,6 +198,7 @@ public partial class Note : Window
             Directory.CreateDirectory(Home);
             if(Remember.IsChecked==true)File.WriteAllText(Preference,who.Fingerprint);
             else if(File.Exists(Preference))File.Delete(Preference);
+            if(browserFolder!=null && browserFolder!=ProfileFolder(who.Fingerprint))ClosePictureBrowser();
             sync=client;Welcome.Visibility=Visibility.Collapsed;
             if(!folded)Body.Visibility=Visibility.Visible;
             Empty.Visibility=Visibility.Visible; Empty.Text="正在读取我执行的待办…";

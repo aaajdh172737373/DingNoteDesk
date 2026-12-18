@@ -8,7 +8,7 @@
   <Nullable>enable</Nullable>
   <AssemblyName>DingNoteDesk</AssemblyName>
   <Product>钉钉待办便签</Product>
-  <Version>1.3.0</Version>
+  <Version>1.4.0</Version>
   <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   <SelfContained>true</SelfContained>
   <RuntimeFrameworkVersion>8.0.30</RuntimeFrameworkVersion>
